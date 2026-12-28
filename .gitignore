@@ -1,0 +1,6 @@
+__pycache__/
+certs/
+.taste-skill/
+.playwright-mcp/
+logo-*.png
+miccy.sh

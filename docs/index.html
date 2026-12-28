@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>blurt: your phone is the mic for Claude Code</title>
+<meta name="description" content="Open a page on your phone. Hold the big button to talk, tap Enter to send. blurt turns your phone into a push-to-talk mic for Claude Code on Linux. Free and open source.">
+<meta name="theme-color" content="#F2E9D3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1D1B19" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="blurt: your phone is the mic for Claude Code">
+<meta property="og:description" content="Hold to talk. Tap Enter. Read the prompt back on your phone.">
+<meta property="og:image" content="https://sedahoo.github.io/blurt/assets/og.png">
+<meta property="og:url" content="https://sedahoo.github.io/blurt/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+<link rel="icon" href="assets/icon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="./" rel="home" aria-label="blurt home"><picture><source srcset="assets/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="assets/logo.svg" alt="blurt" width="130" height="60"></picture></a>
+  <nav class="links" aria-label="Sections">
+    <a href="#how">How it works</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/Sedahoo/blurt" data-keep>GitHub</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- Opening: the sentence holds the working button -->
+<section class="hero" aria-labelledby="hero-title">
+  <h1 id="hero-title" class="ts-title hero-title">
+    Hold your phone
+    <button class="inline-ptt" type="button" data-ptt aria-label="Hold to talk (demo)"><span class="dot"></span></button>
+    and talk to your&nbsp;terminal.
+  </h1>
+
+  <div class="hero-demo" aria-label="Demo: a phone talking to a terminal">
+    <div class="term" role="img" aria-label="Terminal with a Claude Code prompt">
+      <div class="term-top"><i></i><i></i><i></i><span>~/project — claude</span></div>
+      <div class="term-body">
+        <div class="history" data-history>
+          <p class="dim">Hold the blue button, or your Space bar.</p>
+        </div>
+        <div class="promptbox">
+          <span class="caret">›</span><span class="typed" data-typed></span><span class="cursor"></span>
+        </div>
+        <p class="hint dim" data-hint>hold space to speak</p>
+      </div>
+    </div>
+
+    <div class="phone" data-phone>
+      <div class="screen">
+        <div class="p-head"><span>blurt</span><span class="live">live</span></div>
+        <div class="p-mirror"><small>prompt · ~/project</small><p data-mirror class="empty">(empty prompt)</p></div>
+        <button class="p-ptt" type="button" data-ptt aria-label="Hold to talk (demo)"><span class="ring"></span><span class="lbl" data-ptt-label>hold to talk</span></button>
+        <button class="p-enter" type="button" data-enter aria-label="Press Enter (demo)">enter ⏎</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-foot">
+    <p class="lede">An open-source page that runs on your laptop and opens on your phone. Hold to talk, tap Enter to send, and read the prompt back without looking up. <span class="dim">This demo is simulated.</span></p>
+    <a class="ts-button" href="https://github.com/Sedahoo/blurt">Get it on GitHub</a>
+  </div>
+</section>
+
+<!-- Handoff: what crosses from the phone to the laptop -->
+<section class="handoff" aria-labelledby="handoff-title">
+  <h2 id="handoff-title" class="ts-title">Three things go to the laptop. One comes back.</h2>
+  <div class="lanes">
+    <div class="side"><picture><source srcset="assets/mark-dark.svg" media="(prefers-color-scheme: dark)"><img src="assets/mark.svg" alt="" width="54" height="72"></picture><b>Phone</b><span>any modern browser</span></div>
+    <ol class="flows">
+      <li><span class="pill out">voice</span><p>Streams into a new input called <code>Phone-Microphone</code>, made the default while blurt runs.</p></li>
+      <li><span class="pill out">space</span><p>Held down for exactly as long as your thumb is on the button. Claude Code's voice mode listens while it's held.</p></li>
+      <li><span class="pill out">enter</span><p>One tap sends the prompt.</p></li>
+      <li><span class="pill in">prompt</span><p>The text in Claude Code's input box, mirrored back to your phone a few times a second.</p></li>
+    </ol>
+    <div class="side"><span class="laptop" aria-hidden="true"></span><b>Laptop</b><span>Linux, PipeWire, kitty</span></div>
+  </div>
+</section>
+
+<!-- Inverse: the key that does the work -->
+<section class="key" aria-labelledby="key-title">
+  <div class="keycap" data-keycap aria-hidden="true"><span>space</span></div>
+  <div class="key-copy">
+    <h2 id="key-title" class="ts-title">The button is a real Space bar.</h2>
+    <p>blurt presses Space through a virtual keyboard in the kernel, so it lands in whichever window has focus, exactly like your own finger would. Let go and it's released. If the phone drops off Wi-Fi or you switch apps, it's released too, so a key never gets stuck down.</p>
+  </div>
+</section>
+
+<!-- How it works: sticky phone, scrolling steps -->
+<section class="how" id="how" aria-labelledby="how-title">
+  <h2 id="how-title" class="ts-title">From a pocket to a prompt in four steps.</h2>
+  <div class="how-grid">
+    <div class="how-stage" aria-hidden="true">
+      <div class="phone small" data-how-phone data-state="0">
+        <div class="screen">
+          <div class="p-head"><span>blurt</span><span class="live">live</span></div>
+          <div class="p-mirror"><small>prompt</small><p data-how-mirror class="empty">(empty prompt)</p></div>
+          <div class="p-ptt"><span class="ring"></span><span class="lbl" data-how-label>hold to talk</span></div>
+          <div class="p-enter">enter ⏎</div>
+        </div>
+      </div>
+    </div>
+    <ol class="steps">
+      <li data-step="0"><h3>Run it on the laptop</h3><p><code>python3 server.py</code> prints an address like <code>https://192.168.1.20:8443</code>. Phone and laptop just need the same network; a phone hotspot works.</p></li>
+      <li data-step="1"><h3>Open it on the phone</h3><p>Accept the certificate warning once. Browsers only allow the microphone on HTTPS pages, so blurt makes its own certificate.</p></li>
+      <li data-step="2"><h3>Hold and talk</h3><p>Click into Claude Code, then hold the button. Your voice goes into the laptop's default mic while Space is held, and Claude Code transcribes it.</p></li>
+      <li data-step="3"><h3>Read it, then send</h3><p>The words land in the prompt box and show up on your phone. Tap Enter when they look right.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- Requirements -->
+<section class="needs" aria-labelledby="needs-title">
+  <h2 id="needs-title" class="ts-title">What you need</h2>
+  <dl class="needs-list">
+    <div><dt>Linux with PipeWire</dt><dd>Uses <code>pactl</code> and <code>pacat</code> to make the virtual mic.</dd></div>
+    <div><dt>Python 3 and aiohttp</dt><dd>The whole server is one file.</dd></div>
+    <div><dt>python-evdev</dt><dd>Presses Space through <code>/dev/uinput</code>. On Wayland it falls back to <code>wtype</code>.</dd></div>
+    <div><dt>openssl</dt><dd>Makes the self-signed certificate on first run.</dd></div>
+    <div><dt>kitty, for the mirror</dt><dd>Optional. Reads the prompt through kitty's remote control.</dd></div>
+    <div><dt>A phone on the same network</dt><dd>Any current phone browser. Nothing to install.</dd></div>
+  </dl>
+</section>
+
+<!-- Install -->
+<section class="install" id="install" aria-labelledby="install-title">
+  <h2 id="install-title" class="ts-title">Install in a minute.</h2>
+  <div class="cmds">
+    <div class="cmd"><span class="n">get it</span><pre><code>git clone https://github.com/Sedahoo/blurt
+cd blurt</code></pre><button type="button" class="copy" data-copy>copy</button></div>
+    <div class="cmd"><span class="n">deps</span><pre><code>pip install -r requirements.txt
+# Arch: sudo pacman -S python-aiohttp python-evdev</code></pre><button type="button" class="copy" data-copy>copy</button></div>
+    <div class="cmd"><span class="n">run</span><pre><code>python3 server.py</code></pre><button type="button" class="copy" data-copy>copy</button></div>
+    <div class="cmd"><span class="n">mirror</span><pre><code># ~/.config/kitty/kitty.conf, then restart kitty
+allow_remote_control socket-only
+listen_on unix:@kitty-{kitty_pid}</code></pre><button type="button" class="copy" data-copy>copy</button></div>
+  </div>
+</section>
+
+<!-- Failure: what goes wrong and what survives -->
+<section class="trouble" aria-labelledby="trouble-title">
+  <h2 id="trouble-title" class="ts-title">When something's off</h2>
+  <div class="faq">
+    <details><summary>The phone says the connection isn't private</summary><p>That's the self-signed certificate. Tap Advanced, then Proceed. You only do this once per certificate.</p></details>
+    <details><summary>The button presses Space in the wrong window</summary><p>Space goes to whatever has focus. Click into the Claude Code terminal first.</p></details>
+    <details><summary>The prompt panel stays empty</summary><p>Turn on kitty remote control (see Install) and restart every kitty window that was open before the change. The panel follows whichever kitty window has focus.</p></details>
+    <details><summary>The page says the mic is blocked</summary><p>Allow microphone access for the page in your browser's site settings, then reload.</p></details>
+  </div>
+</section>
+
+<!-- Privacy -->
+<section class="local" aria-labelledby="local-title">
+  <h2 id="local-title" class="ts-title">Your laptop is the server.</h2>
+  <p>The page is served by your own laptop, and your voice goes from the phone straight to it over your network. blurt has no account and no cloud. Claude Code's voice mode then handles transcription the same way it does for any other mic.</p>
+</section>
+
+<!-- Next step -->
+<section class="outro" aria-labelledby="outro-title">
+  <h2 id="outro-title" class="ts-title">Lean back. Keep talking.</h2>
+  <a class="ts-button" href="https://github.com/Sedahoo/blurt">Get blurt on GitHub</a>
+</section>
+
+</main>
+
+<footer class="foot">
+  <picture><source srcset="assets/logo-dark.svg" media="(prefers-color-scheme: dark)"><img src="assets/logo.svg" alt="blurt" width="104" height="48"></picture>
+  <p>MIT licensed. Not affiliated with Anthropic. Set in Anybody and Public Sans (SIL Open Font License).</p>
+</footer>
+
+</body>
+</html>

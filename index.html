@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#F2E9D3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1D1B19" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<title>blurt</title>
+<style>
+  /* Vellum (light) / Warm Charcoal (dark): same palette as the landing page */
+  :root { color-scheme: light dark;
+    --bg:#F2E9D3; --surface:#F8F2E4; --fg:#3B0F19; --dim:#6E5357; --ring:rgba(59,15,25,.18);
+    --accent:#2F3FCF; --on-accent:#F6F5EA; --press:rgba(59,15,25,.08); --live:#2F3FCF; }
+  @media (prefers-color-scheme: dark) { :root {
+    --bg:#1D1B19; --surface:#282522; --fg:#F2E9D3; --dim:#A8A196; --ring:rgba(242,233,211,.16);
+    --accent:#8A97F5; --on-accent:#1D1B19; --press:rgba(242,233,211,.08); --live:#8A97F5; } }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg);
+    font:500 15px/1.4 ui-monospace, "SF Mono", "Roboto Mono", monospace; overflow:hidden; touch-action:none; }
+  main { height:100%; display:grid; grid-template-rows:auto auto 1fr auto; padding:18px 20px 20px; gap:16px; }
+  header { display:flex; justify-content:space-between; align-items:center; letter-spacing:.08em; text-transform:uppercase; font-size:12px; color:var(--dim); }
+  .logo { height:34px; width:auto; display:block; }
+  .logo.dark { display:none; }
+  @media (prefers-color-scheme: dark) { .logo.light { display:none; } .logo.dark { display:block; } }
+  #status::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:8px; background:var(--dim); vertical-align:middle; }
+  #status.ok::before { background:var(--live); } #status.bad::before { background:#C0392B; }
+  .stage { display:grid; place-items:center; }
+  #ptt { position:relative; width:min(64vw,36vh); aspect-ratio:1; border-radius:50%; border:0; color:var(--fg);
+    background:var(--surface); box-shadow:0 0 0 2px var(--ring) inset;
+    font:inherit; font-size:18px; letter-spacing:.12em; text-transform:uppercase; transition:transform .08s, background .15s, color .15s; }
+  #ptt .ring { position:absolute; inset:-14px; border-radius:50%; border:3px solid var(--accent); opacity:0; transform:scale(var(--lvl,1)); transition:opacity .15s; pointer-events:none; }
+  #ptt.on { background:var(--accent); color:var(--on-accent); box-shadow:none; transform:scale(.97); }
+  #ptt.on .ring { opacity:.45; }
+  #ptt:disabled, #enter:disabled { opacity:.35; }
+  .stage { grid-template-rows:1fr auto; gap:20px; }
+  #enter { width:min(78vw,46vh); padding:22px 0; border-radius:999px; border:2px solid var(--ring); background:var(--surface); color:var(--fg);
+    font:inherit; font-size:16px; letter-spacing:.12em; text-transform:uppercase; transition:transform .08s, background .1s; }
+  #enter:active { background:var(--press); transform:scale(.98); }
+  #mirror { border:2px solid var(--ring); border-radius:14px; padding:12px 14px; background:var(--surface); min-height:84px; max-height:32vh;
+    overflow:auto; touch-action:pan-y; }
+  #mirror .tag { display:flex; justify-content:space-between; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin-bottom:6px; }
+  #prompt { white-space:pre-wrap; word-break:break-word; font-size:16px; user-select:text; -webkit-user-select:text; }
+  #prompt.empty { color:var(--dim); font-style:italic; }
+  #prompt.screen { font-size:11px; line-height:1.3; white-space:pre; overflow-x:auto; }
+  footer { display:flex; gap:12px; align-items:center; }
+  #meter { flex:1; height:6px; background:var(--ring); border-radius:3px; overflow:hidden; }
+  #meter i { display:block; height:100%; width:0; background:var(--accent); transition:width .05s; }
+  #start { position:fixed; inset:0; display:grid; place-items:center; align-content:center; gap:36px; background:var(--bg); border:0; color:var(--fg); font:inherit; font-size:16px; letter-spacing:.1em; text-transform:uppercase; }
+  #start .logo { height:auto; width:min(62vw,280px); }
+  #start span { background:var(--accent); color:var(--on-accent); padding:18px 30px; border-radius:999px; }
+  #start[hidden] { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <header><span><img class="logo light" src="/assets/logo.svg" alt="blurt"><img class="logo dark" src="/assets/logo-dark.svg" alt="blurt"></span><span id="status">offline</span></header>
+  <section id="mirror"><div class="tag"><span id="mode">claude code prompt</span><span>tap to switch</span></div>
+    <div id="prompt" class="empty">waiting for kitty…</div></section>
+  <div class="stage"><button id="ptt" disabled><span class="ring"></span><span id="label">hold to talk</span></button>
+    <button id="enter" disabled>enter ⏎</button></div>
+  <footer><span style="color:var(--dim);font-size:12px">MIC</span><div id="meter"><i></i></div></footer>
+</main>
+<button id="start"><img class="logo light" src="/assets/logo.svg" alt="blurt"><img class="logo dark" src="/assets/logo-dark.svg" alt=""><span>tap to start mic</span></button>
+
+<script>
+const $ = s => document.querySelector(s);
+const statusEl = $('#status'), ptt = $('#ptt'), bar = $('#meter i'), ring = $('.ring');
+let ws, ctx, held = false, wakeLock;
+
+const setStatus = (txt, cls) => { statusEl.textContent = txt; statusEl.className = cls || ''; };
+const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+
+function connect() {
+  ws = new WebSocket(`wss://${location.host}/ws`);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => { setStatus('live', 'ok'); ptt.disabled = false; $('#enter').disabled = false; send({ t: 'hello', rate: ctx.sampleRate }); };
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'mirror') { mirror = m; renderMirror(); } };
+  ws.onclose = () => { setStatus('reconnecting', 'bad'); ptt.disabled = true; $('#enter').disabled = true; release(); setTimeout(connect, 1000); };
+}
+
+let mirror = null, showScreen = false;
+function renderMirror() {
+  const el = $('#prompt');
+  el.className = '';
+  const win = mirror && mirror.title ? mirror.title.replace(/^[^\w(]+/, '').slice(0, 28) : '';
+  $('#mode').textContent = (showScreen ? 'screen' : 'prompt') + (win ? ' · ' + win : '');
+  if (!mirror || !mirror.ok) { el.className = 'empty'; el.textContent = mirror ? mirror.msg : 'waiting for kitty…'; return; }
+  if (showScreen) { el.className = 'screen'; el.textContent = mirror.tail; $('#mirror').scrollTop = 1e9; return; }
+  if (mirror.prompt) el.textContent = mirror.prompt;
+  else { el.className = 'empty'; el.textContent = mirror.prompt === '' ? '(empty prompt)' : 'no prompt box found — tap to see screen'; }
+}
+$('#mirror').addEventListener('click', () => { showScreen = !showScreen; renderMirror(); });
+
+const worklet = `
+class Tap extends AudioWorkletProcessor {
+  constructor() { super(); this.buf = new Int16Array(960); this.n = 0; }
+  process([input]) {
+    const ch = input[0]; if (!ch) return true;
+    let peak = 0;
+    for (let i = 0; i < ch.length; i++) {
+      const s = Math.max(-1, Math.min(1, ch[i])); peak = Math.max(peak, Math.abs(s));
+      this.buf[this.n++] = s * 0x7fff;
+      if (this.n === this.buf.length) { this.port.postMessage(this.buf.buffer.slice(0)); this.n = 0; }
+    }
+    this.port.postMessage(peak);
+    return true;
+  }
+}
+registerProcessor('tap', Tap);`;
+
+async function start() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    ctx = new AudioContext({ latencyHint: 'interactive' });
+    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worklet], { type: 'text/javascript' })));
+    const node = new AudioWorkletNode(ctx, 'tap');
+    let level = 0;
+    node.port.onmessage = e => {
+      if (typeof e.data === 'number') { level = Math.max(e.data, level * 0.85); return; }
+      if (ws && ws.readyState === 1 && ws.bufferedAmount < 64000) ws.send(e.data);
+    };
+    (function draw() { bar.style.width = Math.min(100, level * 140) + '%'; ring.style.setProperty('--lvl', 1 + level * 0.25); requestAnimationFrame(draw); })();
+    ctx.createMediaStreamSource(stream).connect(node);
+    $('#start').hidden = true;
+    keepAwake();
+    connect();
+  } catch (err) {
+    $('#start span').textContent = 'mic blocked: ' + err.name;
+  }
+}
+
+async function keepAwake() {
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') { keepAwake(); ctx && ctx.resume(); } else release();
+});
+
+function press(e) {
+  e.preventDefault();
+  if (held || ptt.disabled) return;
+  held = true; ptt.setPointerCapture?.(e.pointerId);
+  ptt.classList.add('on'); $('#label').textContent = 'listening';
+  navigator.vibrate?.(15);
+  send({ t: 'down' });
+}
+function release() {
+  if (!held) return;
+  held = false; ptt.classList.remove('on'); $('#label').textContent = 'hold to talk';
+  navigator.vibrate?.(8);
+  send({ t: 'up' });
+}
+ptt.addEventListener('pointerdown', press);
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => ptt.addEventListener(ev, release));
+window.addEventListener('blur', release);
+document.addEventListener('contextmenu', e => e.preventDefault());
+$('#start').addEventListener('click', start);
+$('#enter').addEventListener('click', () => { navigator.vibrate?.(10); send({ t: 'enter' }); });
+</script>
+</body>
+</html>
