@@ -4,3 +4,10 @@ certs/
 .playwright-mcp/
 logo-*.png
 miccy.sh
+
+
+# Added by cargo
+
+/target
+target/
+proofs/.lake/

@@ -68,18 +68,39 @@
 <script>
 const $ = s => document.querySelector(s);
 const statusEl = $('#status'), ptt = $('#ptt'), bar = $('#meter i'), ring = $('.ring');
-let ws, ctx, held = false, wakeLock;
+const FRAMES = 256;               // 5.3 ms per packet at 48 kHz
+let ws, ctx, node, held = false, wakeLock, sentEnd = 0, lastMsg = 0, retry = 0, retryTimer, taken = false;
 
 const setStatus = (txt, cls) => { statusEl.textContent = txt; statusEl.className = cls || ''; };
-const send = o => ws && ws.readyState === 1 && ws.send(JSON.stringify(o));
+const live = () => ws && ws.readyState === 1;
+const send = o => live() && ws.send(JSON.stringify(o));
+const enable = on => { ptt.disabled = !on; $('#enter').disabled = !on; };
 
 function connect() {
+  clearTimeout(retryTimer);
+  if (ws && ws.readyState <= 1) return;
+  taken = false;
   ws = new WebSocket(`wss://${location.host}/ws`);
   ws.binaryType = 'arraybuffer';
-  ws.onopen = () => { setStatus('live', 'ok'); ptt.disabled = false; $('#enter').disabled = false; send({ t: 'hello', rate: ctx.sampleRate }); };
-  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'mirror') { mirror = m; renderMirror(); } };
-  ws.onclose = () => { setStatus('reconnecting', 'bad'); ptt.disabled = true; $('#enter').disabled = true; release(); setTimeout(connect, 1000); };
+  ws.onopen = () => { retry = 0; lastMsg = performance.now(); setStatus('live', 'ok'); enable(true); send({ t: 'hello', rate: ctx.sampleRate }); };
+  ws.onmessage = e => {
+    lastMsg = performance.now();
+    const m = JSON.parse(e.data);
+    if (m.t === 'mirror') { mirror = m; renderMirror(); }
+  };
+  ws.onclose = e => {
+    enable(false); release(true);
+    if (e.code === 4001) { taken = true; setStatus('in use elsewhere · tap', 'bad'); return; }
+    setStatus('reconnecting', 'bad');
+    // First retry immediately, then back off to at most 2 s.
+    retryTimer = setTimeout(connect, Math.min(2000, retry++ ? 250 * 2 ** (retry - 2) : 0));
+  };
 }
+// The server sends something every second; silence for 3 s means a dead link
+// (common after Wi-Fi roams or the phone sleeps): drop it and reconnect.
+setInterval(() => { if (live() && performance.now() - lastMsg > 3000) ws.close(); }, 500);
+window.addEventListener('online', () => { retry = 0; connect(); });
+statusEl.addEventListener('click', () => { if (taken) connect(); });
 
 let mirror = null, showScreen = false;
 function renderMirror() {
@@ -94,18 +115,23 @@ function renderMirror() {
 }
 $('#mirror').addEventListener('click', () => { showScreen = !showScreen; renderMirror(); });
 
+// Packet: u32 little-endian index of the first frame, then FRAMES s16 samples.
 const worklet = `
 class Tap extends AudioWorkletProcessor {
-  constructor() { super(); this.buf = new Int16Array(960); this.n = 0; }
+  constructor() { super(); this.frame = 0; this.n = 0; this.peak = 0; this.fresh(); }
+  fresh() { this.buf = new ArrayBuffer(4 + ${FRAMES} * 2); this.view = new DataView(this.buf); this.view.setUint32(0, this.frame >>> 0, true); }
   process([input]) {
     const ch = input[0]; if (!ch) return true;
-    let peak = 0;
     for (let i = 0; i < ch.length; i++) {
-      const s = Math.max(-1, Math.min(1, ch[i])); peak = Math.max(peak, Math.abs(s));
-      this.buf[this.n++] = s * 0x7fff;
-      if (this.n === this.buf.length) { this.port.postMessage(this.buf.buffer.slice(0)); this.n = 0; }
+      const s = Math.max(-1, Math.min(1, ch[i]));
+      const a = s < 0 ? -s : s; if (a > this.peak) this.peak = a;
+      this.view.setInt16(4 + this.n * 2, s * 0x7fff, true);
+      this.frame++;
+      if (++this.n === ${FRAMES}) {
+        this.port.postMessage({ buf: this.buf, end: this.frame, peak: this.peak }, [this.buf]);
+        this.n = 0; this.peak = 0; this.fresh();
+      }
     }
-    this.port.postMessage(peak);
     return true;
   }
 }
@@ -114,14 +140,15 @@ registerProcessor('tap', Tap);`;
 async function start() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    ctx = new AudioContext({ latencyHint: 'interactive' });
+      audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
+    ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 });
     await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([worklet], { type: 'text/javascript' })));
-    const node = new AudioWorkletNode(ctx, 'tap');
+    node = new AudioWorkletNode(ctx, 'tap');
     let level = 0;
-    node.port.onmessage = e => {
-      if (typeof e.data === 'number') { level = Math.max(e.data, level * 0.85); return; }
-      if (ws && ws.readyState === 1 && ws.bufferedAmount < 64000) ws.send(e.data);
+    node.port.onmessage = ({ data }) => {
+      level = Math.max(data.peak, level * 0.8);
+      // Never queue audio on the phone: a backlog here is delay that can't be undone.
+      if (live() && ws.bufferedAmount < 4 * (4 + FRAMES * 2)) { ws.send(data.buf); sentEnd = data.end; }
     };
     (function draw() { bar.style.width = Math.min(100, level * 140) + '%'; ring.style.setProperty('--lvl', 1 + level * 0.25); requestAnimationFrame(draw); })();
     ctx.createMediaStreamSource(stream).connect(node);
@@ -137,22 +164,26 @@ async function keepAwake() {
   try { wakeLock = await navigator.wakeLock.request('screen'); } catch {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') { keepAwake(); ctx && ctx.resume(); } else release();
+  if (document.visibilityState === 'visible') { keepAwake(); ctx && ctx.resume(); retry = 0; connect(); }
+  else release();
 });
 
 function press(e) {
   e.preventDefault();
   if (held || ptt.disabled) return;
+  ctx && ctx.state !== 'running' && ctx.resume();
   held = true; ptt.setPointerCapture?.(e.pointerId);
   ptt.classList.add('on'); $('#label').textContent = 'listening';
   navigator.vibrate?.(15);
   send({ t: 'down' });
 }
-function release() {
+function release(silent) {
   if (!held) return;
   held = false; ptt.classList.remove('on'); $('#label').textContent = 'hold to talk';
-  navigator.vibrate?.(8);
-  send({ t: 'up' });
+  if (silent !== true) navigator.vibrate?.(8);
+  // Tell the laptop which captured frame the thumb lifted at (rounded up to the
+  // packet still being filled), so Space stays down until that audio is in.
+  send({ t: 'up', f: sentEnd + FRAMES });
 }
 ptt.addEventListener('pointerdown', press);
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => ptt.addEventListener(ev, release));

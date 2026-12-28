@@ -1,0 +1,5 @@
+name = "blurt-proofs"
+defaultTargets = ["Blurt"]
+
+[[lean_lib]]
+name = "Blurt"

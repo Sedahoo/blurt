@@ -25,19 +25,30 @@ Nothing to install on the phone, no account, no cloud. Phone and laptop just nee
 
 ## Install
 
-You need Linux with PipeWire (`pactl`, `pacat`), Python 3, and `openssl`.
+You need Linux with PipeWire and a [Rust toolchain](https://rustup.rs). Building also needs the PipeWire headers and clang (on Arch both come with `pipewire` and `clang`; on Debian/Ubuntu install `libpipewire-0.3-dev libclang-dev`).
 
 ```sh
 git clone https://github.com/Sedahoo/blurt
 cd blurt
-pip install -r requirements.txt
-# Arch: sudo pacman -S python-aiohttp python-evdev
-python3 server.py
+cargo build --release
+./target/release/blurt
 ```
 
 It prints an address like `https://192.168.1.20:8443`. Open it on your phone, accept the certificate warning once (browsers only allow the microphone on HTTPS, so blurt makes its own certificate), and tap **start mic**.
 
 Then click into the Claude Code window on your laptop and hold the button. Claude Code's voice mode records while Space is held.
+
+Options: `--port N`, `--tail-ms N` (how long Space stays down after your last word reaches the mic, default 80), `--stats` (print buffer delay every second), `--no-keys` (press nothing, for testing).
+
+### Turn off Wi-Fi power saving
+
+This matters more than anything else for delay. With power saving on, the laptop's Wi-Fi naps between packets and audio arrives in bursts up to a few hundred ms late. blurt warns at startup if it's on. To turn it off until reboot:
+
+```sh
+sudo iw dev wlan0 set power_save off   # use your interface name; blurt prints it
+```
+
+To make it permanent with NetworkManager, put `[connection]` and `wifi.powersave = 2` in `/etc/NetworkManager/conf.d/wifi-powersave.conf` and restart NetworkManager.
 
 ### Prompt mirror (optional, kitty)
 
@@ -54,12 +65,36 @@ The mirror follows whichever kitty window has focus. Tap the panel on the phone 
 
 | | |
 |---|---|
-| **Voice** | The page captures the mic and streams 16-bit PCM over a WebSocket. The server plays it into a PipeWire null sink and exposes its monitor as a new input, `Phone-Microphone`, which becomes the default source while blurt runs (and is restored afterwards). |
-| **Space** | Pressed through a virtual keyboard (`/dev/uinput` via python-evdev), so it reaches whichever window has focus like a real key. On Wayland without uinput access it falls back to `wtype`. If the phone disconnects or the page is hidden, Space is released, so it never gets stuck. |
-| **Enter** | A single key tap through the same keyboard. |
-| **Mirror** | `kitty @ get-text` on the focused window, parsed for Claude Code's input box, pushed to the phone a few times a second. |
+| **Voice** | The page captures the mic at 48 kHz and sends a packet every 5.3 ms over a WebSocket. blurt is itself a PipeWire microphone, `Phone-Microphone`, made the default input while it runs. PipeWire's real-time thread pulls exactly the samples each cycle needs from a lock-free jitter buffer. |
+| **Delay** | The buffer keeps the least delay that would have played every sample on time over the last second, plus 3 ms. After a Wi-Fi hiccup it sheds the extra delay by cutting the pauses between words, so no speech is lost. Delay is capped at 250 ms. |
+| **Space** | Pressed through a kernel virtual keyboard (`/dev/uinput`), so it reaches whichever window has focus like a real key. When you let go, the phone says which audio sample your thumb lifted at. Space stays down until that sample has reached the mic, so Claude Code hears your last word. On Wayland without uinput access it falls back to `wtype`. |
+| **Never stuck** | Space is released if the phone disconnects, stops sending audio for 1 s, or a newer connection takes over, and never later than 0.5 s after you let go. These rules are proved in Lean (see below). |
+| **Enter** | A key tap through the same keyboard, sent after Space is released. |
+| **Mirror** | Reads the focused kitty window over kitty's remote-control socket ten times a second, picks out Claude Code's input box, and pushes changes to the phone. |
+| **Reconnect** | The server sends a heartbeat every second. The page reconnects immediately when the link dies, when Wi-Fi comes back, or when you return to the tab. |
 
-Everything is one file: [`server.py`](server.py), plus the phone page [`index.html`](index.html).
+### Measured
+
+`bench/latency.py` acts as the phone on the laptop itself and measures the time from a packet leaving the "phone" to a recording app being able to read it. These numbers leave out Wi-Fi and the phone's own audio stack:
+
+| | old Python version | blurt |
+|---|---|---|
+| steady stream | 10.9 ms, slowly rising | 8.6 ms |
+| after one 250 ms Wi-Fi stall | stuck at 261 ms | back to 8 ms within about a second |
+| last word when you let go | cut off | Space released 85 ms after it reaches the mic |
+
+### Proofs
+
+`proofs/` holds a Lean 4 model of the Space controller (`src/keyctl.rs`) and the jitter buffer (`src/ring.rs`), with proofs of the following:
+
+- a disconnect always releases Space;
+- Space comes up no later than 400 ms + tail after you let go;
+- Space never comes up before your last word has been played into the mic, unless that wait times out or the recording stops;
+- Space can never get stuck;
+- buffering delay never exceeds its cap;
+- each cut removes the most delay it can without running the audio dry.
+
+To check them, run `cd proofs && lake build`.
 
 ## Troubleshooting
 
@@ -67,6 +102,7 @@ Everything is one file: [`server.py`](server.py), plus the phone page [`index.ht
 - **Space lands in the wrong window.** It goes to whatever has focus. Click into the Claude Code terminal first.
 - **The prompt panel stays empty.** Turn on kitty remote control (above) and restart kitty.
 - **"mic blocked".** Allow microphone access for the page in your browser's site settings and reload.
+- **Audio arrives late or in bursts.** Turn off Wi-Fi power saving (above). `--stats` shows the buffer delay live.
 - **No key presses at all.** Your user may lack access to `/dev/uinput`; install `wtype` or add a udev rule giving your user access to it.
 
 ## License

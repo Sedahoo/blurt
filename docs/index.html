@@ -80,7 +80,7 @@
       <li><span class="pill out">voice</span><p>Streams into a new input called <code>Phone-Microphone</code>, made the default while blurt runs.</p></li>
       <li><span class="pill out">space</span><p>Held down for exactly as long as your thumb is on the button. Claude Code's voice mode listens while it's held.</p></li>
       <li><span class="pill out">enter</span><p>One tap sends the prompt.</p></li>
-      <li><span class="pill in">prompt</span><p>The text in Claude Code's input box, mirrored back to your phone a few times a second.</p></li>
+      <li><span class="pill in">prompt</span><p>The text in Claude Code's input box, mirrored back to your phone ten times a second.</p></li>
     </ol>
     <div class="side"><span class="laptop" aria-hidden="true"></span><b>Laptop</b><span>Linux, PipeWire, kitty</span></div>
   </div>
@@ -110,7 +110,7 @@
       </div>
     </div>
     <ol class="steps">
-      <li data-step="0"><h3>Run it on the laptop</h3><p><code>python3 server.py</code> prints an address like <code>https://192.168.1.20:8443</code>. Phone and laptop just need the same network; a phone hotspot works.</p></li>
+      <li data-step="0"><h3>Run it on the laptop</h3><p><code>./target/release/blurt</code> prints an address like <code>https://192.168.1.20:8443</code>. Phone and laptop just need the same network; a phone hotspot works.</p></li>
       <li data-step="1"><h3>Open it on the phone</h3><p>Accept the certificate warning once. Browsers only allow the microphone on HTTPS pages, so blurt makes its own certificate.</p></li>
       <li data-step="2"><h3>Hold and talk</h3><p>Click into Claude Code, then hold the button. Your voice goes into the laptop's default mic while Space is held, and Claude Code transcribes it.</p></li>
       <li data-step="3"><h3>Read it, then send</h3><p>The words land in the prompt box and show up on your phone. Tap Enter when they look right.</p></li>
@@ -122,10 +122,10 @@
 <section class="needs" aria-labelledby="needs-title">
   <h2 id="needs-title" class="ts-title">What you need</h2>
   <dl class="needs-list">
-    <div><dt>Linux with PipeWire</dt><dd>Uses <code>pactl</code> and <code>pacat</code> to make the virtual mic.</dd></div>
-    <div><dt>Python 3 and aiohttp</dt><dd>The whole server is one file.</dd></div>
-    <div><dt>python-evdev</dt><dd>Presses Space through <code>/dev/uinput</code>. On Wayland it falls back to <code>wtype</code>.</dd></div>
-    <div><dt>openssl</dt><dd>Makes the self-signed certificate on first run.</dd></div>
+    <div><dt>Linux with PipeWire</dt><dd>blurt shows up as a real PipeWire microphone while it runs.</dd></div>
+    <div><dt>Rust, to build it</dt><dd>One small binary with the phone page inside. Building needs the PipeWire headers and clang.</dd></div>
+    <div><dt>Access to /dev/uinput</dt><dd>To press Space like a real keyboard. Without it, blurt falls back to <code>wtype</code> on Wayland.</dd></div>
+    <div><dt>Wi-Fi power saving off</dt><dd>Otherwise audio arrives in bursts. blurt warns you and prints the command to fix it.</dd></div>
     <div><dt>kitty, for the mirror</dt><dd>Optional. Reads the prompt through kitty's remote control.</dd></div>
     <div><dt>A phone on the same network</dt><dd>Any current phone browser. Nothing to install.</dd></div>
   </dl>
@@ -137,9 +137,9 @@
   <div class="cmds">
     <div class="cmd"><span class="n">get it</span><pre><code>git clone https://github.com/Sedahoo/blurt
 cd blurt</code></pre><button type="button" class="copy" data-copy>copy</button></div>
-    <div class="cmd"><span class="n">deps</span><pre><code>pip install -r requirements.txt
-# Arch: sudo pacman -S python-aiohttp python-evdev</code></pre><button type="button" class="copy" data-copy>copy</button></div>
-    <div class="cmd"><span class="n">run</span><pre><code>python3 server.py</code></pre><button type="button" class="copy" data-copy>copy</button></div>
+    <div class="cmd"><span class="n">build</span><pre><code>cargo build --release
+# Arch: sudo pacman -S rust clang pipewire</code></pre><button type="button" class="copy" data-copy>copy</button></div>
+    <div class="cmd"><span class="n">run</span><pre><code>./target/release/blurt</code></pre><button type="button" class="copy" data-copy>copy</button></div>
     <div class="cmd"><span class="n">mirror</span><pre><code># ~/.config/kitty/kitty.conf, then restart kitty
 allow_remote_control socket-only
 listen_on unix:@kitty-{kitty_pid}</code></pre><button type="button" class="copy" data-copy>copy</button></div>
