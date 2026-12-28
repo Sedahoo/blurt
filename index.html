@@ -104,16 +104,23 @@ statusEl.addEventListener('click', () => { if (taken) connect(); });
 
 let mirror = null, showScreen = false;
 function renderMirror() {
+  const box = $('#mirror');
+  // Follow new text unless the user scrolled up to read something.
+  const follow = box.scrollHeight - box.scrollTop - box.clientHeight < 32;
+  paintMirror();
+  if (follow) box.scrollTop = box.scrollHeight;
+}
+function paintMirror() {
   const el = $('#prompt');
   el.className = '';
   const win = mirror && mirror.title ? mirror.title.replace(/^[^\w(]+/, '').slice(0, 28) : '';
   $('#mode').textContent = (showScreen ? 'screen' : 'prompt') + (win ? ' · ' + win : '');
   if (!mirror || !mirror.ok) { el.className = 'empty'; el.textContent = mirror ? mirror.msg : 'waiting for kitty…'; return; }
-  if (showScreen) { el.className = 'screen'; el.textContent = mirror.tail; $('#mirror').scrollTop = 1e9; return; }
+  if (showScreen) { el.className = 'screen'; el.textContent = mirror.tail; return; }
   if (mirror.prompt) el.textContent = mirror.prompt;
   else { el.className = 'empty'; el.textContent = mirror.prompt === '' ? '(empty prompt)' : 'no prompt box found — tap to see screen'; }
 }
-$('#mirror').addEventListener('click', () => { showScreen = !showScreen; renderMirror(); });
+$('#mirror').addEventListener('click', () => { showScreen = !showScreen; paintMirror(); $('#mirror').scrollTop = 1e9; });
 
 // Packet: u32 little-endian index of the first frame, then FRAMES s16 samples.
 const worklet = `

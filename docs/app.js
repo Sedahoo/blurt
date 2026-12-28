@@ -19,6 +19,11 @@
     typed.textContent = text;
     mirror.textContent = text || '(empty prompt)';
     mirror.classList.toggle('empty', !text);
+    // Follow the newest words, like the real app.
+    for (const el of [mirror, typed.parentElement]) {
+      el.scrollTop = el.scrollHeight;
+      el.classList.toggle('clipped', el.scrollHeight > el.clientHeight + 1);
+    }
   };
 
   function press() {

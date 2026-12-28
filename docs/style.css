@@ -104,7 +104,10 @@ h2.ts-title { font-size: clamp(2.1rem, 5.4vw, 5.25rem); max-width: 16ch; }
 .live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--obj-accent); margin-right: 6px; vertical-align: 1px; }
 .p-mirror { border: 1.5px solid var(--obj-line); border-radius: 12px; padding: 10px 12px; min-height: 76px; background: var(--obj); }
 .p-mirror small { display: block; font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--obj-dim); margin-bottom: 4px; }
-.p-mirror p { font-size: 13px; word-break: break-word; }
+.p-mirror p { font-size: 13px; line-height: 1.45; word-break: break-word; max-height: calc(4 * 1.45em); overflow-y: auto; scrollbar-width: none; }
+.p-mirror p::-webkit-scrollbar, .promptbox::-webkit-scrollbar { display: none; }
+/* Long dictation: keep the newest lines in view and fade the older ones out at the top. */
+.p-mirror p.clipped, .promptbox.clipped { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 1.4em); mask-image: linear-gradient(to bottom, transparent, #000 1.4em); }
 .p-mirror p.empty { color: var(--obj-dim); font-style: italic; }
 .p-ptt { position: relative; display: grid; place-items: center; align-self: center; justify-self: center; width: 76%; aspect-ratio: 1; border-radius: 50%; border: 0; color: var(--obj-fg); cursor: pointer; padding: 0;
   background: var(--obj); box-shadow: inset 0 0 0 2px var(--obj-line); font: inherit; font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
@@ -250,3 +253,5 @@ h2.ts-title { font-size: clamp(2.1rem, 5.4vw, 5.25rem); max-width: 16ch; }
   html { scroll-behavior: auto; }
   .cursor, .p-ptt .ring { animation: none !important; }
 }
+
+.promptbox { max-height: calc(4 * 1.5em + 2px); overflow-y: auto; scrollbar-width: none; }
