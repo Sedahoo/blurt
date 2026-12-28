@@ -4,12 +4,12 @@
   --bg: #F2E9D3;          /* vellum */
   --bg-2: #EAE0C6;        /* deeper vellum band */
   --surface: #F8F2E4;
-  --ink: #3B0F19;         /* claret ink */
-  --muted: #6E5357;
-  --line: rgba(59, 15, 25, .16);
+  --ink: #1D1B19;         /* warm charcoal */
+  --muted: #6B645B;
+  --line: rgba(29, 27, 25, .16);
   --accent: #2F3FCF;      /* ultramarine */
   --on-accent: #F6F5EA;
-  --tint: rgba(59, 15, 25, .07);
+  --tint: rgba(29, 27, 25, .07);
   /* dark objects (terminal, phone, keycap) look the same in both modes */
   --obj: #1D1B19; --obj-2: #282522; --obj-3: #141311; --obj-line: #3A3632;
   --obj-fg: #F2E9D3; --obj-dim: #A8A196; --obj-accent: #8A97F5; --obj-on-accent: #1D1B19;

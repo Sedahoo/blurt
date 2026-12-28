@@ -107,4 +107,4 @@ To check them, run `cd proofs && lake build`.
 
 ## License
 
-MIT. Not affiliated with Anthropic.
+MIT licensed
