@@ -123,7 +123,7 @@
   <h2 id="needs-title" class="ts-title">What you need</h2>
   <dl class="needs-list">
     <div><dt>Linux with PipeWire</dt><dd>blurt shows up as a real PipeWire microphone while it runs.</dd></div>
-    <div><dt>Rust, to build it</dt><dd>One small binary with the phone page inside. Building needs the PipeWire headers and clang.</dd></div>
+    <div><dt>One download</dt><dd>A single binary with the phone page inside, for x86_64 Linux. Or build it yourself with Rust.</dd></div>
     <div><dt>Access to /dev/uinput</dt><dd>To press Space like a real keyboard. Without it, blurt falls back to <code>wtype</code> on Wayland.</dd></div>
     <div><dt>Wi-Fi power saving off</dt><dd>Otherwise audio arrives in bursts. blurt warns you and prints the command to fix it.</dd></div>
     <div><dt>kitty, for the mirror</dt><dd>Optional. Reads the prompt through kitty's remote control.</dd></div>
@@ -135,11 +135,12 @@
 <section class="install" id="install" aria-labelledby="install-title">
   <h2 id="install-title" class="ts-title">Install in a minute.</h2>
   <div class="cmds">
-    <div class="cmd"><span class="n">get it</span><pre><code>git clone https://github.com/Sedahoo/blurt
-cd blurt</code></pre><button type="button" class="copy" data-copy>copy</button></div>
-    <div class="cmd"><span class="n">build</span><pre><code>cargo build --release
-# Arch: sudo pacman -S rust clang pipewire</code></pre><button type="button" class="copy" data-copy>copy</button></div>
-    <div class="cmd"><span class="n">run</span><pre><code>./target/release/blurt</code></pre><button type="button" class="copy" data-copy>copy</button></div>
+    <div class="cmd"><span class="n">get it</span><pre><code>curl -L https://github.com/Sedahoo/blurt/releases/latest/download/blurt-x86_64-linux.tar.gz | tar xz
+cd blurt-x86_64-linux</code></pre><button type="button" class="copy" data-copy>copy</button></div>
+    <div class="cmd"><span class="n">run</span><pre><code>./blurt</code></pre><button type="button" class="copy" data-copy>copy</button></div>
+    <div class="cmd"><span class="n">or build it</span><pre><code>git clone https://github.com/Sedahoo/blurt
+cd blurt &amp;&amp; cargo build --release
+./target/release/blurt</code></pre><button type="button" class="copy" data-copy>copy</button></div>
     <div class="cmd"><span class="n">mirror</span><pre><code># ~/.config/kitty/kitty.conf, then restart kitty
 allow_remote_control socket-only
 listen_on unix:@kitty-{kitty_pid}</code></pre><button type="button" class="copy" data-copy>copy</button></div>

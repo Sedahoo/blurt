@@ -15,7 +15,7 @@
 
 ---
 
-blurt turns your phone into a push-to-talk microphone for Claude Code's voice mode on Linux. Run one Python file on your laptop, open the page it prints on your phone, and:
+blurt turns your phone into a push-to-talk microphone for Claude Code's voice mode on Linux. Run one small program on your laptop, open the page it prints on your phone, and:
 
 - **Hold** the big button to talk. Your voice streams into the laptop, and Space is held down for exactly as long as your thumb is on the button.
 - **Tap Enter** to send the prompt.
@@ -25,7 +25,21 @@ Nothing to install on the phone, no account, no cloud. Phone and laptop just nee
 
 ## Install
 
-You need Linux with PipeWire and a [Rust toolchain](https://rustup.rs). Building also needs the PipeWire headers and clang (on Arch both come with `pipewire` and `clang`; on Debian/Ubuntu install `libpipewire-0.3-dev libclang-dev`).
+You need Linux on x86_64 with PipeWire 0.3.49 or newer (the default audio system on current Fedora, Ubuntu, Debian, Arch and most others).
+
+### Download
+
+```sh
+curl -L https://github.com/Sedahoo/blurt/releases/latest/download/blurt-x86_64-linux.tar.gz | tar xz
+cd blurt-x86_64-linux
+./blurt
+```
+
+It's one self-contained binary with the phone page built in. It runs on Ubuntu 22.10+, Debian 12+, Fedora 36+, Arch and other distros with PipeWire 0.3.49 or newer.
+
+### Build from source
+
+You need a [Rust toolchain](https://rustup.rs), the PipeWire headers and clang (on Arch: `pacman -S rust clang pipewire`; on Debian/Ubuntu: `apt install libpipewire-0.3-dev libclang-dev`).
 
 ```sh
 git clone https://github.com/Sedahoo/blurt
@@ -34,7 +48,9 @@ cargo build --release
 ./target/release/blurt
 ```
 
-It prints an address like `https://192.168.1.20:8443`. Open it on your phone, accept the certificate warning once (browsers only allow the microphone on HTTPS, so blurt makes its own certificate), and tap **start mic**.
+### Run it
+
+It prints an address like `https://192.168.1.20:8443`. Open it on your phone, accept the certificate warning once (browsers only allow the microphone on HTTPS, so blurt makes its own certificate and keeps it in `~/.config/blurt`), and tap **start mic**.
 
 Then click into the Claude Code window on your laptop and hold the button. Claude Code's voice mode records while Space is held.
 
