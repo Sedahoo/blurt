@@ -20,6 +20,7 @@ blurt turns your phone into a push-to-talk microphone for Claude Code's voice mo
 - **Hold** the big button to talk. Your voice streams into the laptop, and Space is held down for exactly as long as your thumb is on the button.
 - **Tap Enter** to send the prompt.
 - **Read it back.** The text in Claude Code's prompt box is mirrored to your phone, so you can check it without looking up.
+- **Fix it on the phone.** Hold the prompt panel to edit the prompt with your phone's keyboard, then update it or send it.
 
 Nothing to install on the phone, no account, no cloud. Phone and laptop just need to be on the same network (a phone hotspot works).
 
@@ -66,7 +67,7 @@ sudo iw dev wlan0 set power_save off   # use your interface name; blurt prints i
 
 To make it permanent with NetworkManager, put `[connection]` and `wifi.powersave = 2` in `/etc/NetworkManager/conf.d/wifi-powersave.conf` and restart NetworkManager.
 
-### Prompt mirror (optional, kitty)
+### Prompt mirror and editing (optional, kitty)
 
 The phone can show what's in Claude Code's prompt box by reading the focused [kitty](https://sw.kovidgoyal.net/kitty/) window. Add this to `~/.config/kitty/kitty.conf` and restart kitty (every kitty window that was open before the change needs a restart):
 
@@ -75,7 +76,10 @@ allow_remote_control socket-only
 listen_on unix:@kitty-{kitty_pid}
 ```
 
-The mirror follows whichever kitty window has focus. Tap the panel on the phone to switch between the prompt and the last 30 lines of the terminal.
+The mirror follows whichever kitty window has focus. On the phone:
+
+- **Tap** the panel to switch between the prompt and the terminal (up to the last 500 lines, scrollback included).
+- **Hold** the panel to edit the prompt with your phone's keyboard. **Update** replaces the text in Claude Code's prompt; **Send** replaces it and presses Enter. blurt types the new text into the kitty window, so nothing needs to be installed inside Claude Code.
 
 ## How it works
 
@@ -86,7 +90,7 @@ The mirror follows whichever kitty window has focus. Tap the panel on the phone 
 | **Space** | Pressed through a kernel virtual keyboard (`/dev/uinput`), so it reaches whichever window has focus like a real key. When you let go, the phone says which audio sample your thumb lifted at. Space stays down until that sample has reached the mic, so Claude Code hears your last word. On Wayland without uinput access it falls back to `wtype`. |
 | **Never stuck** | Space is released if the phone disconnects, stops sending audio for 1 s, or a newer connection takes over, and never later than 0.5 s after you let go. These rules are proved in Lean (see below). |
 | **Enter** | A key tap through the same keyboard, sent after Space is released. |
-| **Mirror** | Reads the focused kitty window over kitty's remote-control socket ten times a second, picks out Claude Code's input box, and pushes changes to the phone. |
+| **Mirror** | Reads the focused kitty window over kitty's remote-control socket ten times a second, picks out Claude Code's input box, and pushes changes to the phone. Edits go back the same way: kitty's `send-text` deletes the old prompt and types the new one in small pieces, so Claude Code sees typing rather than a paste. |
 | **Reconnect** | The server sends a heartbeat every second. The page reconnects immediately when the link dies, when Wi-Fi comes back, or when you return to the tab. |
 
 ### Measured
