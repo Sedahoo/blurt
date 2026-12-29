@@ -223,6 +223,7 @@ async fn session<S: AsyncRead + AsyncWrite + Unpin>(ws: WebSocketStream<S>, app:
     let mut enter_queued = false;
     let mut ping = tokio::time::interval(Duration::from_secs(1));
     let mut started = false;
+    let (edit_tx, mut edit_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
 
     let reason: String = loop {
         let waiting = {
@@ -274,6 +275,29 @@ async fn session<S: AsyncRead + AsyncWrite + Unpin>(ws: WebSocketStream<S>, app:
                             let held = { let g = app.ctl.lock().unwrap(); g.0 == id && g.1.held };
                             if held { enter_queued = true; } else { app.keys.lock().unwrap().enter(); app.log("enter"); }
                         }
+                        Some("view") => {
+                            app.mirror.full.store(m["screen"].as_bool() == Some(true), Relaxed);
+                        }
+                        Some("edit") => {
+                            // Type the phone's edited text into Claude Code's prompt.
+                            // Runs off this loop: typing it out takes a moment.
+                            let text = m["text"].as_str().unwrap_or("").to_string();
+                            let enter = m["enter"].as_bool() == Some(true);
+                            if app.mirror.editing.swap(true, AcqRel) {
+                                let _ = edit_tx.send(serde_json::json!({"t": "edited", "ok": false, "msg": "still typing the last edit"}).to_string());
+                                continue;
+                            }
+                            let (app2, done) = (app.clone(), edit_tx.clone());
+                            tokio::spawn(async move {
+                                let r = tokio::task::spawn_blocking(move || mirror::replace_prompt(&text, enter)).await
+                                    .unwrap_or(Err("edit failed"));
+                                app2.mirror.editing.store(false, Release);
+                                app2.mirror.refocus.store(true, Relaxed);
+                                let (ok, msg) = match r { Ok(m) => (true, m), Err(m) => (false, m) };
+                                app2.log(format!("edit: {msg}"));
+                                let _ = done.send(serde_json::json!({"t": "edited", "ok": ok, "msg": msg}).to_string());
+                            });
+                        }
                         _ => {}
                     }
                 }
@@ -282,6 +306,9 @@ async fn session<S: AsyncRead + AsyncWrite + Unpin>(ws: WebSocketStream<S>, app:
             _ = ping.tick() => {
                 if now_ns() - last_audio > 4_000 * MS { break "no audio from the phone for 4 s".into() }
                 if tx.send(Message::text(r#"{"t":"p"}"#)).await.is_err() { break "send failed".into() }
+            }
+            Some(s) = edit_rx.recv() => {
+                if tx.send(Message::text(s)).await.is_err() { break "send failed".into() }
             }
             Ok(()) = mirror_rx.changed() => {
                 let s = mirror_rx.borrow_and_update().clone();
@@ -311,7 +338,7 @@ async fn session<S: AsyncRead + AsyncWrite + Unpin>(ws: WebSocketStream<S>, app:
     };
 
     app.event(id, Ev::Disconnect);
-    app.mirror.clients.fetch_sub(1, Relaxed);
+    if app.mirror.clients.fetch_sub(1, Relaxed) == 1 { app.mirror.full.store(false, Relaxed); }
     app.log(format!("phone disconnected: {reason}"));
 }
 
@@ -427,7 +454,7 @@ fn main() {
 
     let keys = keys::Keys::new(o.dry_run);
     let backend = keys.backend();
-    let mctl = Arc::new(mirror::MirrorCtl { clients: Default::default(), refocus: Default::default() });
+    let mctl = Arc::new(mirror::MirrorCtl { clients: Default::default(), refocus: Default::default(), editing: Default::default(), full: Default::default() });
     let (mtx, mrx) = watch::channel(String::new());
     {
         let mctl = mctl.clone();
