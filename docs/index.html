@@ -73,13 +73,14 @@
 
 <!-- Handoff: what crosses from the phone to the laptop -->
 <section class="handoff" aria-labelledby="handoff-title">
-  <h2 id="handoff-title" class="ts-title">Three things go to the laptop. One comes back.</h2>
+  <h2 id="handoff-title" class="ts-title">Four things go to the laptop. One comes back.</h2>
   <div class="lanes">
     <div class="side"><picture><source srcset="assets/mark-dark.svg" media="(prefers-color-scheme: dark)"><img src="assets/mark.svg" alt="" width="54" height="72"></picture><b>Phone</b><span>any modern browser</span></div>
     <ol class="flows">
       <li><span class="pill out">voice</span><p>Streams into a new input called <code>Phone-Microphone</code>, made the default while blurt runs.</p></li>
       <li><span class="pill out">space</span><p>Held down for exactly as long as your thumb is on the button. Claude Code's voice mode listens while it's held.</p></li>
       <li><span class="pill out">enter</span><p>One tap sends the prompt.</p></li>
+      <li><span class="pill out">edit</span><p>Hold the prompt panel to fix the words with your phone's keyboard. The new text is typed into Claude Code's prompt for you.</p></li>
       <li><span class="pill in">prompt</span><p>The text in Claude Code's input box, mirrored back to your phone ten times a second.</p></li>
     </ol>
     <div class="side"><span class="laptop" aria-hidden="true"></span><b>Laptop</b><span>Linux, PipeWire, kitty</span></div>
@@ -110,10 +111,10 @@
       </div>
     </div>
     <ol class="steps">
-      <li data-step="0"><h3>Run it on the laptop</h3><p><code>./target/release/blurt</code> prints an address like <code>https://192.168.1.20:8443</code>. Phone and laptop just need the same network; a phone hotspot works.</p></li>
+      <li data-step="0"><h3>Run it on the laptop</h3><p><code>./blurt</code> prints an address like <code>https://192.168.1.20:8443</code>. Phone and laptop just need the same network; a phone hotspot works.</p></li>
       <li data-step="1"><h3>Open it on the phone</h3><p>Accept the certificate warning once. Browsers only allow the microphone on HTTPS pages, so blurt makes its own certificate.</p></li>
       <li data-step="2"><h3>Hold and talk</h3><p>Click into Claude Code, then hold the button. Your voice goes into the laptop's default mic while Space is held, and Claude Code transcribes it.</p></li>
-      <li data-step="3"><h3>Read it, then send</h3><p>The words land in the prompt box and show up on your phone. Tap Enter when they look right.</p></li>
+      <li data-step="3"><h3>Read it, then send</h3><p>The words land in the prompt box and show up on your phone. Tap Enter when they look right, or hold the panel to fix them with your phone's keyboard.</p></li>
     </ol>
   </div>
 </section>
